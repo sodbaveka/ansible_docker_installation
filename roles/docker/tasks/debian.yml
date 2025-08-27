@@ -1,0 +1,50 @@
+---
+- name: Installer les paquets nécessaires
+  apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+    state: present
+    update_cache: yes
+
+- name: Ajouter la clé GPG officielle Docker
+  ansible.builtin.apt_key:
+    url: https://download.docker.com/linux/debian/gpg
+    state: present
+
+- name: Ajouter le dépôt Docker
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64] {{ docker_apt_repo }} {{ ansible_lsb.codename }} stable"
+    state: present
+
+- name: Mettre à jour le cache apt
+  apt:
+    update_cache: yes
+
+- name: Installer Docker
+  apt:
+    name: "{{ docker_packages }}"
+    state: present
+
+- name: Démarrer et activer le service Docker
+  systemd:
+    name: docker
+    enabled: yes
+    state: started
+
+- name: Télécharger Docker Compose binaire
+  get_url:
+    url: "https://github.com/docker/compose/releases/latest/download/docker-compose-{{ ansible_system | lower }}-{{ ansible_architecture }}"
+    dest: /usr/local/bin/docker-compose
+    mode: '0755'
+
+- name: Vérifier la version de Docker Compose
+  command: docker-compose --version
+  register: compose_version
+  changed_when: false
+
+- debug:
+    msg: "Docker Compose installé : {{ compose_version.stdout }}"

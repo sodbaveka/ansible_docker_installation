@@ -1,0 +1,5 @@
+---
+- name: Déployer Docker sur Debian 12 et RHEL 9
+  hosts: docker
+  roles:
+    - docker

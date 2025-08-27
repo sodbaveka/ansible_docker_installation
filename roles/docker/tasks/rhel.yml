@@ -1,0 +1,45 @@
+---
+- name: Installer les paquets nécessaires
+  yum:
+    name:
+      - epel-release
+      - yum-utils
+      - device-mapper-persistent-data
+      - lvm2
+    state: present
+
+- name: Ajouter le dépôt Docker pour RHEL 9 / CentOS 9
+  yum_repository:
+    name: docker-ce
+    description: Docker CE Stable - $basearch
+    baseurl: https://download.docker.com/linux/centos/9/$basearch/stable
+    gpgcheck: yes
+    gpgkey: https://download.docker.com/linux/centos/gpg
+    enabled: yes
+
+- name: Installer Docker
+  yum:
+    name: "{{ docker_packages }}"
+    state: present
+
+- name: Démarrer et activer le service Docker
+  systemd:
+    name: docker
+    enabled: yes
+    state: started
+
+- name: Télécharger Docker Compose binaire
+  get_url:
+    url: "https://github.com/docker/compose/releases/latest/download/docker-compose-{{ ansible_system | lower }}-{{ ansible_architecture }}"
+    dest: /usr/local/bin/docker-compose
+    mode: '0755'
+
+- name: Vérifier la version de Docker Compose
+  command: /usr/local/bin/docker-compose --version
+  environment:
+    PATH: "/usr/local/bin:{{ ansible_env.PATH }}"
+  register: compose_version
+  changed_when: false
+
+- debug:
+    msg: "Docker Compose installé : {{ compose_version.stdout }}"

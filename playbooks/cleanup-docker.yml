@@ -1,0 +1,78 @@
+---
+- name: Complete Docker cleanup
+  hosts: localhost
+  gather_facts: true
+  
+  tasks:
+    - name: Stop Docker service if running
+      systemd:
+        name: docker
+        state: stopped
+      ignore_errors: true
+
+    - name: Remove Docker packages
+      package:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+          - docker.io
+          - docker-doc
+          - docker-compose
+          - podman-docker
+          - containerd
+          - runc
+        state: absent
+      ignore_errors: true
+
+    - name: Remove all Docker repository files
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/apt/sources.list.d/docker.list
+        - /etc/apt/sources.list.d/download_docker_com_linux_debian.list
+        - /etc/apt/sources.list.d/download_docker_com_linux_ubuntu.list
+        - /etc/apt/sources.list.d/docker-ce.list
+      when: ansible_os_family == "Debian"
+
+    - name: Remove all GPG keys
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /usr/share/keyrings/docker-archive-keyring.gpg
+        - /etc/apt/trusted.gpg.d/docker.gpg
+        - /etc/apt/keyrings/docker.gpg
+        - /etc/apt/keyrings/docker.asc
+        - /etc/apt/keyrings/docker-archive-keyring.gpg
+      when: ansible_os_family == "Debian"
+
+    - name: Remove Docker configuration
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/docker
+        - /var/lib/docker
+        - /var/run/docker.sock
+        - /var/lib/containerd
+        - /usr/local/bin/docker-compose
+
+    - name: Clean apt cache
+      apt:
+        autoclean: true
+        autoremove: true
+      when: ansible_os_family == "Debian"
+
+    - name: Update package cache
+      apt:
+        update_cache: true
+        force_apt_get: true
+      when: ansible_os_family == "Debian"
+
+    - name: Display cleanup complete
+      debug:
+        msg: "🧹 Nettoyage Docker terminé sur {{ inventory_hostname }}"

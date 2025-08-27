@@ -1,0 +1,9 @@
+---
+# Default variables for docker role
+docker_apt_repo: "https://download.docker.com/linux/debian"
+docker_yum_repo: "https://download.docker.com/linux/centos/docker-ce.repo"
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-compose-plugin
